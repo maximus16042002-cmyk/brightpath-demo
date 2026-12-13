@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Enquiries from the "Book a free demo class" form.
+// - Anyone can CREATE one, but only with the expected fields and sizes.
+// - Only staff can READ them or change their status.
+// Staff = a signed-in user whose uid has a document in /admins/{uid}.
+// Add that document by hand in the Firebase console (see README).
+// Keep the limits in step with src/lib/validate.js.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isStaff() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validNewEnquiry(d) {
+      return d.keys().hasOnly(['parentName', 'phone', 'classLevel', 'subject', 'slot', 'message', 'status', 'createdAt'])
+        && d.keys().hasAll(['parentName', 'phone', 'classLevel', 'subject', 'slot', 'message', 'status', 'createdAt'])
+        && d.parentName is string && d.parentName.size() >= 2 && d.parentName.size() <= 60
+        && d.phone is string && d.phone.matches('^[6-9][0-9]{9}$')
+        && d.classLevel in ['8', '9', '10', '11', '12']
+        && d.subject in ['Maths', 'Science', 'English', 'Physics', 'Chemistry', 'Biology']
+        && d.slot in ['Any time', '4:00 to 5:30 pm', '5:30 to 7:00 pm', '7:00 to 8:30 pm']
+        && d.message is string && d.message.size() <= 500
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    match /enquiries/{id} {
+      allow create: if validNewEnquiry(request.resource.data);
+      allow read: if isStaff();
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted'];
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow read, write: if false;
+    }
+  }
+}
