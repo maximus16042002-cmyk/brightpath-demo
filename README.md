@@ -4,6 +4,8 @@ A portfolio demo of the website I offer small local businesses: a fast, mobile-f
 
 Built with React 19, Vite, Tailwind CSS 4 and Firebase (Firestore, Auth and Hosting).
 
+**Live demo:** https://brightpath-tuition-demo.web.app. It runs in demo mode, so you can book a class and then open the staff page without logging in. Your test enquiries stay in your own browser.
+
 ## What it does
 
 - **Home**: the week's timetable as the first thing parents see. Tapping a batch opens the booking form with the class, subject and time already filled in.
@@ -44,6 +46,8 @@ npx firebase-tools deploy --only hosting,firestore:rules
 ```
 
 The site goes live at `https://<project-id>.web.app`.
+
+The live demo is a second Hosting site (`brightpath-tuition-demo`) inside another Firebase project, and is deployed with `--only hosting:brightpath-tuition-demo`. That way it never overwrites that project's Firestore rules. For a client, use their own Firebase project and remove the `site` line from `firebase.json`.
 
 ## Security
 
